@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ResumeAI — Matching Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cream:#F7F4EE;--ink:#1A1714;--ink-2:#3D3832;--ink-3:#7A7570;
+  --accent:#C84B31;--accent-2:#E8895A;
+  --surface:#FFFFFF;--surface-2:#F0EDE7;
+  --border:rgba(26,23,20,.12);--border-2:rgba(26,23,20,.06);
+  --green:#2D6A4F;--green-bg:#D8F3DC;
+  --yellow:#7A5F00;--yellow-bg:#FFF3CC;
+  --red:#9B2226;--red-bg:#FFCDD2;
+  --blue:#1A4E8C;--blue-bg:#E0ECFF;
+}
+body{font-family:'Syne',sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;line-height:1.6}
+
+nav{position:sticky;top:0;z-index:100;background:var(--ink);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px}
+.nav-logo{font-family:'DM Serif Display',serif;font-size:1.25rem;color:var(--cream);letter-spacing:-.02em}
+.nav-logo span{color:var(--accent-2)}
+.nav-scorer{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:20px;background:rgba(232,137,90,.15);color:var(--accent-2);border:1px solid rgba(232,137,90,.3);display:none}
+.nav-scorer.visible{display:block}
+
+.hero{padding:4rem 2rem 2rem;max-width:960px;margin:0 auto}
+.hero-tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);border:1.5px solid var(--accent);padding:4px 12px;border-radius:20px;margin-bottom:1.25rem}
+.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(2rem,5vw,3.4rem);line-height:1.08;letter-spacing:-.025em;margin-bottom:.9rem}
+.hero h1 em{color:var(--accent);font-style:italic}
+.hero p{font-size:.98rem;color:var(--ink-2);max-width:560px;line-height:1.7}
+
+/* ── Scorer info banner (shown after load) ── */
+.scorer-banner{max-width:960px;margin:1rem auto 0;padding:0 2rem;display:none}
+.scorer-banner.visible{display:block}
+.scorer-box{border-radius:12px;overflow:hidden;border:1.5px solid var(--border)}
+.scorer-head{padding:.8rem 1.25rem;display:flex;align-items:center;gap:.75rem}
+.scorer-head.t1{background:var(--green-bg);border-bottom:1px solid rgba(45,106,79,.15)}
+.scorer-head.t2{background:var(--blue-bg);border-bottom:1px solid rgba(26,78,140,.15)}
+.scorer-head.t3{background:var(--yellow-bg);border-bottom:1px solid rgba(122,95,0,.15)}
+.scorer-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.t1 .scorer-dot{background:var(--green)}
+.t2 .scorer-dot{background:var(--blue)}
+.t3 .scorer-dot{background:var(--yellow)}
+.scorer-head-label{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.t1 .scorer-head-label{color:var(--green)}
+.t2 .scorer-head-label{color:var(--blue)}
+.t3 .scorer-head-label{color:var(--yellow)}
+.scorer-head-cmd{font-family:'DM Mono',monospace;font-size:.68rem;margin-left:auto;opacity:.65}
+.t1 .scorer-head-cmd{color:var(--green)}
+.t2 .scorer-head-cmd{color:var(--blue)}
+.t3 .scorer-head-cmd{color:var(--yellow)}
+.scorer-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--border-2)}
+.scorer-cell{background:var(--surface);padding:.8rem 1rem}
+.sc-label{font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
+.sc-val{font-size:.85rem;font-weight:600;color:var(--ink);line-height:1.3}
+.sc-val.mono{font-family:'DM Mono',monospace;font-size:.74rem}
+.sc-sub{font-size:.67rem;color:var(--ink-3);margin-top:2px}
+.scorer-metrics{display:flex;gap:2.5rem;padding:.9rem 1.25rem;border-top:1px solid var(--border-2);background:var(--surface)}
+.sm-val{font-family:'DM Serif Display',serif;font-size:1.3rem;color:var(--ink);line-height:1;margin-bottom:2px}
+.sm-label{font-size:.63rem;color:var(--ink-3);font-weight:500}
+
+.stats-row{display:flex;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;max-width:960px;margin:1.25rem auto 0}
+.stat-cell{flex:1;background:var(--surface);padding:1rem 1.3rem;display:flex;flex-direction:column;gap:3px}
+.stat-num{font-family:'DM Serif Display',serif;font-size:1.7rem;color:var(--accent);line-height:1}
+.stat-label{font-size:.73rem;color:var(--ink-3);font-weight:500}
+
+.app-grid{max-width:960px;margin:0 auto;padding:1.5rem 2rem 4rem;display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+
+/* ── Tier comparison ── */
+.tier-section{grid-column:1/-1;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--surface)}
+.tier-header{padding:1.1rem 1.5rem;border-bottom:1px solid var(--border-2);display:flex;align-items:center;justify-content:space-between}
+.tier-title{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.tier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.tier-cell{padding:1.25rem 1.5rem;border-right:1px solid var(--border-2)}
+.tier-cell:last-child{border-right:none}
+.tier-num{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.5rem}
+.t1-c{color:var(--green)}.t2-c{color:var(--blue)}.t3-c{color:var(--ink-3)}
+.tier-name{font-weight:700;font-size:.92rem;margin-bottom:.2rem}
+.tier-lib{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--ink-3);margin-bottom:.75rem}
+.tier-row{display:flex;gap:6px;font-size:.78rem;color:var(--ink-2);margin-bottom:3px;align-items:baseline}
+.ck{color:var(--green)}.cx{color:var(--red)}.cw{color:var(--yellow)}
+.bm25-callout{grid-column:1/-1;background:var(--blue-bg);border-top:1px solid rgba(26,78,140,.15);padding:1.1rem 1.5rem;display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+.callout-head{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);margin-bottom:.5rem}
+.callout-body{font-size:.8rem;color:var(--ink-2);line-height:1.6}
+.mono-block{font-family:'DM Mono',monospace;font-size:.72rem;background:rgba(26,78,140,.08);border:1px solid rgba(26,78,140,.15);border-radius:6px;padding:.6rem .9rem;margin-top:.5rem;line-height:1.7;color:var(--blue)}
+
+/* ── Input panels (read-only preview when results loaded) ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.panel-header{padding:1rem 1.4rem .85rem;border-bottom:1px solid var(--border-2);display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.panel-badge{font-size:.66rem;font-weight:600;background:var(--surface-2);color:var(--ink-2);padding:3px 10px;border-radius:20px}
+.panel-body{padding:1rem 1.4rem}
+textarea{width:100%;min-height:200px;font-family:'DM Mono',monospace;font-size:.75rem;color:var(--ink);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:.9rem;resize:vertical;line-height:1.6;transition:border-color .2s}
+textarea:focus{outline:none;border-color:var(--accent)}
+.resume-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:.85rem}
+.resume-tab{font-size:.69rem;font-weight:600;padding:4px 11px;border-radius:20px;border:1.5px solid var(--border);background:transparent;cursor:pointer;color:var(--ink-2);transition:all .15s;font-family:'Syne',sans-serif}
+.resume-tab.active{background:var(--ink);color:white;border-color:var(--ink)}
+.resume-tab:hover:not(.active){border-color:var(--ink-2)}
+
+/* ── Load button (replaces Run) ── */
+.load-btn{grid-column:1/-1;background:var(--ink);color:white;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.04em;border:none;border-radius:12px;padding:1rem 2rem;cursor:pointer;transition:all .2s;width:100%;display:flex;align-items:center;justify-content:center;gap:10px}
+.load-btn:hover{background:var(--ink-2);transform:translateY(-1px)}
+.load-btn:active{transform:translateY(0)}
+.load-btn.loaded{background:var(--green);cursor:default;transform:none}
+.load-btn.error{background:var(--accent)}
+
+/* ── No-data prompt ── */
+.no-data-prompt{grid-column:1/-1;border:1.5px dashed var(--border);border-radius:16px;padding:2.5rem;text-align:center}
+.ndp-cmd{font-family:'DM Mono',monospace;font-size:.88rem;background:var(--surface);border:1px solid var(--border);padding:.5rem 1.2rem;border-radius:8px;display:inline-block;margin:.75rem 0;color:var(--ink-2)}
+.ndp-sub{font-size:.8rem;color:var(--ink-3)}
+
+/* ── Results panel ── */
+.results-panel{grid-column:1/-1;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:none}
+.results-panel.visible{display:block}
+.results-header{padding:1rem 1.4rem;border-bottom:1px solid var(--border-2);display:flex;align-items:center;gap:.75rem}
+.results-title{font-family:'DM Serif Display',serif;font-size:1.1rem;color:var(--ink)}
+.results-meta{font-size:.73rem;color:var(--ink-3);margin-left:auto}
+.scorer-pill{font-size:.65rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:3px 9px;border-radius:20px}
+.sp-t1{background:var(--green-bg);color:var(--green)}
+.sp-t2{background:var(--blue-bg);color:var(--blue)}
+.sp-t3{background:var(--yellow-bg);color:var(--yellow)}
+
+.result-row{padding:.85rem 1.4rem;border-bottom:1px solid var(--border-2);display:grid;grid-template-columns:26px 1fr auto;gap:.85rem;align-items:start;transition:background .15s}
+.result-row:hover{background:var(--cream)}
+.result-row:last-child{border-bottom:none}
+.rank-num{font-family:'DM Serif Display',serif;font-size:1rem;color:var(--ink-3);line-height:1.4}
+.result-name{font-weight:600;font-size:.9rem;margin-bottom:2px}
+.score-breakdown{font-size:.72rem;color:var(--ink-3);font-family:'DM Mono',monospace;margin:3px 0}
+.result-skills{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.skill-tag{font-family:'DM Mono',monospace;font-size:.62rem;font-weight:500;background:var(--surface-2);color:var(--ink-2);padding:2px 7px;border-radius:4px;border:1px solid var(--border)}
+.score-col{text-align:right;min-width:105px}
+.score-big{font-family:'DM Serif Display',serif;font-size:1.5rem;line-height:1;margin-bottom:2px}
+.score-bar-wrap{height:3px;background:var(--border-2);border-radius:2px;overflow:hidden;margin-top:5px}
+.score-bar-fill{height:100%;border-radius:2px;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.label-pill{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:3px 8px;border-radius:20px;margin-top:3px}
+.pill-good{background:var(--green-bg);color:var(--green)}
+.pill-partial{background:var(--yellow-bg);color:var(--yellow)}
+.pill-poor{background:var(--red-bg);color:var(--red)}
+
+.metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border)}
+.metric-cell{background:var(--cream);padding:1rem 1.3rem}
+.metric-val{font-family:'DM Serif Display',serif;font-size:1.6rem;color:var(--ink);margin-bottom:2px}
+.metric-label{font-size:.68rem;color:var(--ink-3);font-weight:600;letter-spacing:.04em}
+.metric-desc{font-size:.66rem;color:var(--ink-3);margin-top:2px}
+
+.loading-bar{width:100%;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--accent));background-size:200% 100%;animation:shimmer 1s infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+@media(max-width:640px){
+  .app-grid,.tier-grid,.bm25-callout,.scorer-grid{grid-template-columns:1fr}
+  .stats-row{flex-direction:column;gap:0}
+  .metrics-row{grid-template-columns:1fr 1fr}
+  .scorer-metrics{flex-wrap:wrap;gap:1.25rem}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Resume<span>AI</span></div>
+  <div class="nav-scorer" id="nav-scorer"></div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">Proof of Concept · AI Team</div>
+  <h1>Scores from <em>Python,</em><br>displayed here.</h1>
+  <p>Run the evaluation from your terminal, then open this page to view the exact scores produced by whichever scorer tier is installed — Sentence Transformers, BM25, or TF-IDF.</p>
+</div>
+
+<!-- Scorer info banner — populated from last_run.json -->
+<div class="scorer-banner" id="scorer-banner">
+  <div class="scorer-box">
+    <div class="scorer-head" id="scorer-head">
+      <div class="scorer-dot"></div>
+      <div class="scorer-head-label" id="scorer-head-label"></div>
+      <div class="scorer-head-cmd">python main.py --export-html-data</div>
+    </div>
+    <div class="scorer-grid">
+      <div class="scorer-cell">
+        <div class="sc-label">Scorer</div>
+        <div class="sc-val" id="sc-name"></div>
+        <div class="sc-sub" id="sc-tier"></div>
+      </div>
+      <div class="scorer-cell">
+        <div class="sc-label">Model / Algorithm</div>
+        <div class="sc-val mono" id="sc-model"></div>
+        <div class="sc-sub" id="sc-library"></div>
+      </div>
+      <div class="scorer-cell">
+        <div class="sc-label">Description</div>
+        <div class="sc-val" style="font-size:.78rem;font-weight:400" id="sc-desc"></div>
+      </div>
+      <div class="scorer-cell">
+        <div class="sc-label">Blend weights</div>
+        <div class="sc-val" id="sc-blend"></div>
+        <div class="sc-sub">primary + keyword coverage</div>
+      </div>
+      <div class="scorer-cell">
+        <div class="sc-label">Inference time</div>
+        <div class="sc-val" id="sc-elapsed"></div>
+        <div class="sc-sub" id="sc-count"></div>
+      </div>
+    </div>
+    <div class="scorer-metrics" id="scorer-metrics"></div>
+  </div>
+</div>
+
+<div class="stats-row" id="stats-row">
+  <div class="stat-cell"><div class="stat-num" id="stat-tier">—</div><div class="stat-label">Scorer tier active</div></div>
+  <div class="stat-cell"><div class="stat-num" id="stat-ndcg">—</div><div class="stat-label">nDCG@all</div></div>
+  <div class="stat-cell"><div class="stat-num" id="stat-elapsed">—</div><div class="stat-label">Inference time</div></div>
+  <div class="stat-cell"><div class="stat-num" id="stat-candidates">—</div><div class="stat-label">Candidates scored</div></div>
+</div>
+
+<div class="app-grid">
+
+  <!-- Tier comparison -->
+  <div class="tier-section">
+    <div class="tier-header">
+      <div class="tier-title">Scoring tiers · auto-selected by what's installed</div>
+    </div>
+    <div class="tier-grid">
+      <div class="tier-cell">
+        <div class="tier-num t1-c">Tier 1 · best accuracy</div>
+        <div class="tier-name">Sentence Transformers</div>
+        <div class="tier-lib">pip install sentence-transformers</div>
+        <div class="tier-row"><span class="ck">✓</span> Understands synonyms & context</div>
+        <div class="tier-row"><span class="ck">✓</span> "ML Eng" = "Machine Learning Eng"</div>
+        <div class="tier-row"><span class="ck">✓</span> CPU only, ~22MB model</div>
+        <div class="tier-row"><span class="cw">~</span> Slower: 50–200ms per resume</div>
+      </div>
+      <div class="tier-cell" style="background:var(--blue-bg)">
+        <div class="tier-num t2-c">Tier 2 · recommended lexical</div>
+        <div class="tier-name">BM25Okapi</div>
+        <div class="tier-lib">pip install rank-bm25</div>
+        <div class="tier-row"><span class="ck">✓</span> Term saturation (k1=1.5)</div>
+        <div class="tier-row"><span class="ck">✓</span> Document-length normalisation</div>
+        <div class="tier-row"><span class="ck">✓</span> Sub-ms, no model download</div>
+        <div class="tier-row"><span class="cx">✗</span> No synonym understanding</div>
+      </div>
+      <div class="tier-cell">
+        <div class="tier-num t3-c">Tier 3 · basic fallback</div>
+        <div class="tier-name">sklearn TF-IDF</div>
+        <div class="tier-lib">always available</div>
+        <div class="tier-row"><span class="cw">~</span> Log TF dampening (partial saturation)</div>
+        <div class="tier-row"><span class="cx">✗</span> No length normalisation</div>
+        <div class="tier-row"><span class="ck">✓</span> Zero extra dependencies</div>
+        <div class="tier-row"><span class="cx">✗</span> Weakest at scale</div>
+      </div>
+    </div>
+    <div class="bm25-callout">
+      <div>
+        <div class="callout-head">Why BM25 beats TF-IDF</div>
+        <div class="callout-body">TF-IDF scores grow <em>linearly</em> with term repetition — a resume mentioning "Python" 20 times scores 5× higher than one mentioning it 4 times, even though both clearly know Python. BM25 fixes this with a saturation curve: once a term appears enough, extra occurrences contribute almost nothing.</div>
+        <div class="mono-block">TF-IDF: score ∝ freq           ← grows forever<br>BM25:   score ∝ freq×(k1+1) / (freq+k1×len_norm) ← saturates</div>
+      </div>
+      <div>
+        <div class="callout-head">Document-length normalisation</div>
+        <div class="callout-body">Resumes vary from 200 to 2000+ words. TF-IDF penalises short focused resumes because they have fewer term occurrences overall. BM25 normalises each score against the <em>average document length</em> in the corpus — a tight 300-word resume with strong skill overlap won't lose to a verbose 1200-word one. This is why Elasticsearch, Solr, and Lucene all default to BM25.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JD preview -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Job Description</div>
+      <div class="panel-badge">Preview</div>
+    </div>
+    <div class="panel-body">
+      <textarea id="jd-preview" readonly></textarea>
+    </div>
+  </div>
+
+  <!-- Resume preview -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Candidate Resumes</div>
+      <div class="panel-badge" id="resume-count">—</div>
+    </div>
+    <div class="panel-body">
+      <div class="resume-tabs" id="resume-tabs"></div>
+      <textarea id="resume-preview" readonly></textarea>
+    </div>
+  </div>
+
+  <!-- Load button -->
+  <button class="load-btn" id="load-btn" onclick="loadResults()">
+    ↓ Load Python Results
+  </button>
+
+  <!-- No data prompt (shown before load) -->
+  <div class="no-data-prompt" id="no-data-prompt">
+    <div style="font-size:1.5rem;opacity:.3;margin-bottom:.75rem">◎</div>
+    <div style="font-size:.9rem;font-weight:600;margin-bottom:.5rem">No results loaded yet</div>
+    <div class="ndp-cmd">python main.py --export-html-data</div>
+    <div class="ndp-sub">Run the command above, then serve this folder and click Load Python Results.<br>
+    Serve with: <code style="font-family:'DM Mono',monospace">python -m http.server 8000</code> → open <code style="font-family:'DM Mono',monospace">localhost:8000/demo.html</code></div>
+  </div>
+
+  <!-- Results panel (hidden until loaded) -->
+  <div class="results-panel" id="results-panel"></div>
+
+</div>
+
+<script>
+// ── Candidate data (read-only preview only — scoring done by Python) ──────
+const JD_TEXT = `Senior Machine Learning Engineer — Search & Recommendations
+
+We are looking for a Senior ML Engineer to join our Search and Recommendations team. You will design, train, and deploy large-scale ML models that power personalized search rankings and content recommendations for 50M+ users.
+
+Responsibilities:
+- Design and implement ranking models (LambdaMART, neural ranking, two-tower models)
+- Build and maintain ML pipelines using Python, Apache Spark, and Airflow
+- Experiment with embedding models (BERT, sentence-transformers) for semantic search
+- Monitor model performance using A/B testing frameworks
+- Deploy models to production using Kubernetes and MLflow
+
+Requirements:
+- 5+ years of ML engineering experience
+- Strong Python skills (NumPy, Pandas, PyTorch, scikit-learn)
+- Experience with distributed systems (Spark, Kafka, Flink)
+- Familiarity with cloud platforms: AWS (SageMaker, S3, EC2) or GCP (Vertex AI)
+- Understanding of information retrieval metrics: NDCG, MAP, MRR
+- Experience with A/B testing and statistical significance testing
+- Knowledge of SQL and NoSQL databases (PostgreSQL, DynamoDB, Redis)
+
+Preferred:
+- Publications in ML conferences (NeurIPS, ICML, KDD, WWW)
+- Experience with LLM fine-tuning or RAG pipelines`;
+
+const RESUMES = {
+  "Alice Chen":`Alice Chen — Machine Learning Engineer
+ML Engineer, Spotify (4 years). Built neural collaborative filtering and two-tower models for music recommendations. Implemented ranking pipelines using LambdaMART and XGBoost in Python/PyTorch. Deployed models on AWS SageMaker and EC2; managed feature store with Feast. Ran A/B tests; improved CTR by 18%.
+SKILLS: Python, PyTorch, scikit-learn, Spark, Kafka, Airflow, AWS SageMaker, S3, EC2, Feast, PostgreSQL, Redis, Kubernetes, LambdaMART, BERT, sentence-transformers, A/B testing, NDCG, MLflow.`,
+  "Bob Martinez":`Bob Martinez — Senior Software Engineer
+Backend Engineer, Shopify (5 years). Built high-throughput REST APIs in Python (Django, FastAPI) and Go. Managed PostgreSQL, Redis, DynamoDB. Deployed microservices on Kubernetes with CI/CD.
+SKILLS: Python, Go, JavaScript, Django, FastAPI, React, PostgreSQL, Redis, DynamoDB, Kubernetes, Docker, AWS EC2, S3, Kafka.`,
+  "Carol Singh":`Carol Singh — Data Scientist
+Data Scientist, Netflix (3 years). Built recommendation models using matrix factorization and collaborative filtering. Experimented with PyTorch models for content ranking; analyzed NDCG, MAP. Ran A/B tests; Spark SQL for feature pipelines.
+SKILLS: Python, Pandas, NumPy, scikit-learn, PyTorch, Spark, SQL, A/B testing, NDCG, MAP, collaborative filtering, AWS S3.`,
+  "David Okafor":`David Okafor — NLP Research Engineer
+NLP Engineer, Google (3 years). Fine-tuned BERT, RoBERTa, sentence-transformers for semantic search. Built RAG pipelines with LLMs and vector databases (Pinecone, Weaviate). Deployed models on GCP Vertex AI.
+SKILLS: Python, PyTorch, HuggingFace Transformers, BERT, sentence-transformers, RAG, LLM fine-tuning, GCP Vertex AI, Pinecone, SQL, Docker, Kubernetes.`,
+  "Eva Novak":`Eva Novak — Data Analyst
+Data Analyst, Retail Corp (4 years). Excel and Power BI dashboards for sales reporting. SQL queries from SQL Server. Basic Python Pandas scripts.
+SKILLS: SQL, Excel, Power BI, Tableau, Python basic Pandas, Google Analytics.`,
+  "Frank Liu":`Frank Liu — MLOps Engineer
+MLOps Engineer, Uber (4 years). Built ML platform using Kubernetes, MLflow, Airflow. Automated model deployment and A/B testing infrastructure. Productionized PyTorch and scikit-learn models. Managed AWS: SageMaker, EC2, S3, Kafka, DynamoDB.
+SKILLS: Python, Kubernetes, Docker, MLflow, Airflow, AWS SageMaker, EC2, S3, Kafka, DynamoDB, PostgreSQL, Redis, Spark.`,
+  "Grace Kim":`Grace Kim — Computer Vision Engineer
+CV Engineer, Tesla (3 years). Trained CNN and transformer models for object detection (YOLO, DETR). Used PyTorch, NumPy, OpenCV. Deployed on AWS EC2 GPU. Wrote Spark jobs for image preprocessing.
+SKILLS: Python, PyTorch, OpenCV, NumPy, transformers, Spark, AWS EC2, CUDA, scikit-learn, SQL.`,
+  "Henry Patel":`Henry Patel — Junior Python Developer
+Python Developer, IT Services (1 year). Python scripts for data extraction. Basic Django web application development.
+SKILLS: Python, Django, Flask, SQL, HTML, CSS, JavaScript, Git.`
+};
+
+const GT = {"Alice_Chen":1,"Bob_Martinez":0,"Carol_Singh":.5,"David_Okafor":.5,"Eva_Novak":0,"Frank_Liu":.5,"Grace_Kim":.5,"Henry_Patel":0};
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function getLabel(s) {
+  if (s >= 0.45) return {text:'Good match',    cls:'pill-good',    color:'#2D6A4F'};
+  if (s >= 0.22) return {text:'Partial match', cls:'pill-partial', color:'#BA7517'};
+  return               {text:'Poor match',    cls:'pill-poor',    color:'#9B2226'};
+}
+
+function tierPillClass(tier) {
+  return ['','sp-t1','sp-t2','sp-t3'][tier] || 'sp-t3';
+}
+
+function tierHeadClass(tier) {
+  return ['','t1','t2','t3'][tier] || 't3';
+}
+
+// ── Resume preview tabs ───────────────────────────────────────────────────
+function initPreviews() {
+  document.getElementById('jd-preview').value = JD_TEXT;
+  const tabs = document.getElementById('resume-tabs');
+  const names = Object.keys(RESUMES);
+  document.getElementById('resume-count').textContent = names.length + ' loaded';
+  names.forEach((name, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'resume-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = name.split(' ')[0];
+    btn.title = name;
+    btn.onclick = () => {
+      document.querySelectorAll('.resume-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('resume-preview').value = RESUMES[name];
+    };
+    tabs.appendChild(btn);
+  });
+  document.getElementById('resume-preview').value = RESUMES[names[0]];
+}
+
+// ── Render scorer banner ──────────────────────────────────────────────────
+function renderScorerBanner(d) {
+  const tier  = d.scorer.tier;
+  const hCls  = tierHeadClass(tier);
+
+  document.getElementById('scorer-head').className      = 'scorer-head ' + hCls;
+  document.getElementById('scorer-head-label').textContent =
+    'Scored with Tier ' + tier + ' — ' + d.scorer.name;
+
+  document.getElementById('sc-name').textContent    = d.scorer.name;
+  document.getElementById('sc-tier').textContent    = 'Tier ' + tier;
+  document.getElementById('sc-model').textContent   = d.scorer.model;
+  document.getElementById('sc-library').textContent = 'via ' + d.scorer.library;
+  document.getElementById('sc-desc').textContent    = d.scorer.description;
+  document.getElementById('sc-blend').textContent   =
+    (d.blend.primary_weight * 100).toFixed(0) + '% / ' +
+    (d.blend.keyword_weight  * 100).toFixed(0) + '%';
+  document.getElementById('sc-elapsed').textContent = d.elapsed_ms.toFixed(1) + 'ms';
+  document.getElementById('sc-count').textContent   = (d.results||[]).length + ' resumes';
+
+  // Metrics strip
+  const m = d.metrics || {};
+  const metricsEl = document.getElementById('scorer-metrics');
+  if (Object.keys(m).length) {
+    metricsEl.innerHTML = [
+      {v: m.ndcg,           l: 'nDCG@all'},
+      {v: m.kendall_tau,    l: 'Kendall τ'},
+      {v: m.precision_at_1, l: 'Precision@1'},
+      {v: m.precision_at_3, l: 'Precision@3'},
+    ].map(({v, l}) =>
+      '<div><div class="sm-val">' + (v !== undefined ? v.toFixed(4) : '—') + '</div>' +
+      '<div class="sm-label">' + l + '</div></div>'
+    ).join('');
+  } else {
+    metricsEl.innerHTML = '<span style="font-size:.78rem;color:var(--ink-3)">No evaluation metrics (custom input run — ground truth not available)</span>';
+  }
+
+  // Stats row
+  document.getElementById('stat-tier').textContent      = 'Tier ' + tier;
+  document.getElementById('stat-ndcg').textContent      = m.ndcg !== undefined ? m.ndcg.toFixed(4) : '—';
+  document.getElementById('stat-elapsed').textContent   = d.elapsed_ms.toFixed(0) + 'ms';
+  document.getElementById('stat-candidates').textContent = (d.results||[]).length;
+
+  // Nav badge
+  const navBadge = document.getElementById('nav-scorer');
+  navBadge.textContent = 'Tier ' + tier + ' · ' + d.scorer.name;
+  navBadge.classList.add('visible');
+
+  document.getElementById('scorer-banner').classList.add('visible');
+}
+
+// ── Render results table ──────────────────────────────────────────────────
+function renderResults(d) {
+  const results = d.results || [];
+  const tier    = d.scorer.tier;
+  const pillCls = tierPillClass(tier);
+  const scorerLabel = ['','Sentence Transformers','BM25 hybrid','TF-IDF hybrid'][tier] || d.scorer.name;
+  const gtLabel = v => v === 1 ? '✓ Good' : v === 0.5 ? '~ Partial' : '✗ Poor';
+
+  let html = '<div class="results-header">' +
+    '<div class="results-title">Ranking Results</div>' +
+    '<span class="scorer-pill ' + pillCls + '">' + scorerLabel + '</span>' +
+    '<div class="results-meta">' + results.length + ' candidates · ' + d.elapsed_ms.toFixed(1) + 'ms (Python)</div>' +
+    '</div>';
+
+  // Score scale: use top score as 100% of bar for visual clarity
+  const maxScore = results.length ? results[0].final_score : 1;
+
+  results.forEach((r, i) => {
+    const lbl     = getLabel(r.final_score);
+    const gt      = GT[r.id];
+    const skills  = (r.matched_skills || []).slice(0, 6)
+      .map(s => '<span class="skill-tag">' + s + '</span>').join('');
+    const noSkills = '<span style="font-size:.7rem;color:var(--ink-3)">no skill overlap</span>';
+    const barPct  = maxScore > 0 ? ((r.final_score / maxScore) * 100).toFixed(0) : 0;
+
+    html += '<div class="result-row">' +
+      '<div class="rank-num">' + (i + 1) + '</div>' +
+      '<div>' +
+        '<div class="result-name">' + r.id + '</div>' +
+        '<div class="score-breakdown">0.7 × ' + r.primary_score.toFixed(3) +
+          ' (primary) + 0.3 × ' + r.keyword_coverage.toFixed(3) + ' (keyword)</div>' +
+        '<div class="result-skills">' + (skills || noSkills) + '</div>' +
+      '</div>' +
+      '<div class="score-col">' +
+        '<div class="score-big" style="color:' + lbl.color + '">' + r.final_score.toFixed(3) + '</div>' +
+        '<span class="label-pill ' + lbl.cls + '">' + lbl.text + '</span>' +
+        (gt !== undefined ? '<div style="font-size:.62rem;color:var(--ink-3);margin-top:3px">GT: ' + gtLabel(gt) + '</div>' : '') +
+        '<div class="score-bar-wrap" style="width:90px;margin-left:auto;margin-top:5px">' +
+          '<div class="score-bar-fill" style="width:' + barPct + '%;background:' + lbl.color + '"></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  });
+
+  // Metrics footer
+  const m = d.metrics || {};
+  html += '<div class="metrics-row">' +
+    '<div class="metric-cell"><div class="metric-val">' + (m.ndcg !== undefined ? m.ndcg.toFixed(4) : '—') +
+      '</div><div class="metric-label">nDCG@all</div><div class="metric-desc">Perfect = 1.0</div></div>' +
+    '<div class="metric-cell"><div class="metric-val">' + (m.kendall_tau !== undefined ? m.kendall_tau.toFixed(4) : '—') +
+      '</div><div class="metric-label">Kendall τ</div><div class="metric-desc">Perfect = 1.0</div></div>' +
+    '<div class="metric-cell"><div class="metric-val">' + d.elapsed_ms.toFixed(1) + 'ms' +
+      '</div><div class="metric-label">Python inference</div><div class="metric-desc">' + results.length + ' resumes</div></div>' +
+    '<div class="metric-cell"><div class="metric-val">' + (m.precision_at_1 !== undefined ? m.precision_at_1.toFixed(4) : '—') +
+      '</div><div class="metric-label">Precision@1</div><div class="metric-desc">Top candidate correct</div></div>' +
+    '</div>';
+
+  const panel = document.getElementById('results-panel');
+  panel.innerHTML = html;
+  panel.classList.add('visible');
+}
+
+// ── Main load function ────────────────────────────────────────────────────
+async function loadResults() {
+  const btn = document.getElementById('load-btn');
+  btn.textContent = '⟳ Loading…';
+  btn.disabled = true;
+
+  // Show a brief loading bar in the results area
+  const panel = document.getElementById('results-panel');
+  panel.innerHTML = '<div class="loading-bar"></div>';
+  panel.classList.add('visible');
+  document.getElementById('no-data-prompt').style.display = 'none';
+
+  try {
+    const res = await fetch('last_run.json?v=' + Date.now());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json();
+
+    renderScorerBanner(d);
+    renderResults(d);
+
+    btn.textContent = '✓ Results Loaded';
+    btn.className   = 'load-btn loaded';
+
+  } catch (e) {
+    panel.innerHTML =
+      '<div style="padding:2rem 1.5rem;text-align:center;color:var(--red)">' +
+        '<div style="font-size:.9rem;font-weight:600;margin-bottom:.5rem">Could not load last_run.json</div>' +
+        '<div style="font-size:.8rem;color:var(--ink-3)">Make sure you have run:<br>' +
+        '<code style="font-family:DM Mono,monospace;background:var(--surface-2);padding:2px 8px;border-radius:4px">' +
+        'python main.py --export-html-data</code><br>and are serving the folder via HTTP ' +
+        '(<code style="font-family:DM Mono,monospace">python -m http.server 8000</code>).</div>' +
+      '</div>';
+    btn.textContent = '↺ Try Again';
+    btn.className   = 'load-btn error';
+    btn.disabled    = false;
+    document.getElementById('no-data-prompt').style.display = 'block';
+  }
+}
+
+// ── Auto-load on page open if last_run.json exists ────────────────────────
+async function autoLoad() {
+  try {
+    const res = await fetch('last_run.json?v=' + Date.now());
+    if (!res.ok) return;
+    const d = await res.json();
+    renderScorerBanner(d);
+    renderResults(d);
+    document.getElementById('no-data-prompt').style.display = 'none';
+    document.getElementById('load-btn').textContent = '✓ Results Loaded';
+    document.getElementById('load-btn').className   = 'load-btn loaded';
+  } catch (e) {
+    // No last_run.json yet — show the prompt, that's fine
+  }
+}
+
+initPreviews();
+autoLoad();
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+{
+  "scorer": {
+    "tier": 1,
+    "name": "Sentence Transformers",
+    "model": "all-MiniLM-L6-v2",
+    "library": "sentence-transformers",
+    "description": "Dense semantic bi-encoder \u2014 understands synonyms and context."
+  },
+  "blend": {
+    "primary_weight": 0.7,
+    "keyword_weight": 0.3
+  },
+  "elapsed_ms": 246.04,
+  "metrics": {
+    "ndcg": 0.9922385874580824,
+    "kendall_tau": 0.9473684210526315,
+    "precision_at_1": 1.0,
+    "precision_at_3": 0.3333333333333333
+  },
+  "threshold": null,
+  "results": [
+    {
+      "id": "Alice_Chen",
+      "final_score": 0.6178,
+      "primary_score": 0.6683,
+      "keyword_coverage": 0.5,
+      "matched_skills": [
+        "aws",
+        "bert",
+        "ec2",
+        "kdd",
+        "large-scale",
+        "ml",
+        "ndcg",
+        "s3",
+        "scikit-learn",
+        "sentence-transformers",
+        "two-tower"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    },
+    {
+      "id": "Frank_Liu",
+      "final_score": 0.5817,
+      "primary_score": 0.7336,
+      "keyword_coverage": 0.2273,
+      "matched_skills": [
+        "aws",
+        "ec2",
+        "ml",
+        "s3",
+        "scikit-learn"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    },
+    {
+      "id": "Carol_Singh",
+      "final_score": 0.5153,
+      "primary_score": 0.5998,
+      "keyword_coverage": 0.3182,
+      "matched_skills": [
+        "aws",
+        "map",
+        "ml",
+        "ndcg",
+        "s3",
+        "scikit-learn",
+        "sql"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    },
+    {
+      "id": "David_Okafor",
+      "final_score": 0.4595,
+      "primary_score": 0.5006,
+      "keyword_coverage": 0.3636,
+      "matched_skills": [
+        "ai",
+        "bert",
+        "fine-tuning",
+        "gcp",
+        "llm",
+        "rag",
+        "sentence-transformers",
+        "sql"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    },
+    {
+      "id": "Bob_Martinez",
+      "final_score": 0.45,
+      "primary_score": 0.5844,
+      "keyword_coverage": 0.1364,
+      "matched_skills": [
+        "aws",
+        "ec2",
+        "s3"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    },
+    {
+      "id": "Grace_Kim",
+      "final_score": 0.4255,
+      "primary_score": 0.5104,
+      "keyword_coverage": 0.2273,
+      "matched_skills": [
+        "aws",
+        "ec2",
+        "large-scale",
+        "scikit-learn",
+        "sql"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    },
+    {
+      "id": "Henry_Patel",
+      "final_score": 0.3559,
+      "primary_score": 0.489,
+      "keyword_coverage": 0.0455,
+      "matched_skills": [
+        "sql"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    },
+    {
+      "id": "Eva_Novak",
+      "final_score": 0.2928,
+      "primary_score": 0.3988,
+      "keyword_coverage": 0.0455,
+      "matched_skills": [
+        "sql"
+      ],
+      "scorer_mode": "sentence-transformers (all-MiniLM-L6-v2)"
+    }
+  ]
+}
